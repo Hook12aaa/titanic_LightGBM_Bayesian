@@ -17,6 +17,7 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     - Fare: fill missing with -1 (flag value for tree-based models)
     - FamilySize: SibSp + Parch + 1 (travel party size including self)
     - IsAlone: 1 if FamilySize == 1, else 0
+    - Title: extracted from Name column, bucketed (Mr=0, Mrs=1, Miss=2, Master=3, Rare=4)
     - Embarked: fill missing with 'Missing', one-hot encode into Embarked_C, Embarked_Q, Embarked_S
 
     Drops raw columns that have been transformed or are not useful as features:
@@ -32,6 +33,14 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
         and all newly created feature columns.
     """
     df = df.copy()
+
+    title = df["Name"].str.split(",").str[1].str.split(".").str[0].str.strip()
+    title_mapping = {
+        "Mr": 0, "Mrs": 1, "Mme": 1,
+        "Miss": 2, "Mlle": 2, "Ms": 2,
+        "Master": 3,
+    }
+    df["Title"] = title.map(title_mapping).fillna(4).astype(int)
 
     df["Sex_encoded"] = df["Sex"].map({"female": 1, "male": 0})
     df["Age"] = df["Age"].fillna(-1)
