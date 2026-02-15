@@ -69,9 +69,10 @@ def train_model(train_df: pd.DataFrame) -> LGBMClassifier:
 def evaluate_model(train_df: pd.DataFrame) -> dict[str, float]:
     """Evaluate LightGBM using 5-fold stratified cross-validation.
 
-    Runs Bayesian optimization to find the best hyperparameters,
-    then reports the best cross-validation accuracy and its standard
-    deviation across folds.
+    Uses conservative fixed hyperparameters to give an honest baseline
+    accuracy estimate without hyperparameter leakage. This score will
+    be lower than what BayesSearchCV reports, but more representative
+    of true generalization performance.
 
     Args:
         train_df: Engineered training DataFrame with FEATURE_COLUMNS and Survived.
@@ -83,19 +84,20 @@ def evaluate_model(train_df: pd.DataFrame) -> dict[str, float]:
     y = train_df["Survived"]
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
-    search = BayesSearchCV(
-        LGBMClassifier(random_state=42, verbose=-1),
-        search_spaces=SEARCH_SPACES,
-        n_iter=50,
-        cv=cv,
-        scoring="accuracy",
+    baseline = LGBMClassifier(
+        n_estimators=100,
+        max_depth=3,
+        learning_rate=0.1,
+        num_leaves=15,
+        min_child_samples=30,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        reg_alpha=0.1,
+        reg_lambda=1.0,
         random_state=42,
-        n_jobs=-1,
+        verbose=-1,
     )
-    search.fit(X, y)
-
-    best_model = search.best_estimator_
-    scores = cross_val_score(best_model, X, y, cv=cv, scoring="accuracy")
+    scores = cross_val_score(baseline, X, y, cv=cv, scoring="accuracy")
 
     return {"mean_accuracy": scores.mean(), "std_accuracy": scores.std()}
 
