@@ -7,9 +7,9 @@ from submit import create_submission
 
 
 EXPECTED_FEATURE_COLUMNS = [
-    "Pclass", "Age", "Fare", "FamilySize", "IsAlone",
+    "Pclass", "Age", "Fare", "FamilySize",
     "Sex_encoded", "Embarked_C", "Embarked_Q", "Embarked_S",
-    "Title",
+    "Title", "CabinDeck", "FarePerPerson",
 ]
 
 
@@ -139,9 +139,6 @@ class TestEngineerFeatures:
     def test_family_size_minimum(self):
         assert self.engineered["FamilySize"].min() >= 1
 
-    def test_is_alone_values(self):
-        assert set(self.engineered["IsAlone"].unique()) == {0, 1}
-
     def test_passenger_ids_preserved(self):
         assert "PassengerId" in self.engineered.columns
         assert self.engineered["PassengerId"].is_unique
@@ -172,6 +169,41 @@ class TestTitleFeature:
 
     def test_title_has_all_buckets(self):
         assert set(self.engineered["Title"].unique()) == {0, 1, 2, 3, 4}
+
+
+class TestNewFeatures:
+    """Tests for CabinDeck and FarePerPerson features."""
+
+    def setup_method(self):
+        """Load and combine data for each test."""
+        train = load_train()
+        test = load_test()
+        self.combined = combine(train, test)
+        self.engineered = engineer_features(self.combined)
+
+    def test_cabin_deck_exists(self):
+        assert "CabinDeck" in self.engineered.columns
+
+    def test_cabin_deck_no_nulls(self):
+        assert self.engineered["CabinDeck"].isnull().sum() == 0
+
+    def test_cabin_deck_is_integer(self):
+        assert self.engineered["CabinDeck"].dtype in [int, "int64", "int32"]
+
+    def test_cabin_deck_has_missing_flag(self):
+        assert -1 in self.engineered["CabinDeck"].values
+
+    def test_fare_per_person_exists(self):
+        assert "FarePerPerson" in self.engineered.columns
+
+    def test_fare_per_person_no_nulls(self):
+        assert self.engineered["FarePerPerson"].isnull().sum() == 0
+
+    def test_fare_per_person_non_negative_or_flag(self):
+        assert self.engineered["FarePerPerson"].min() >= -1
+
+    def test_is_alone_removed(self):
+        assert "IsAlone" not in self.engineered.columns
 
 
 class TestSubmission:
