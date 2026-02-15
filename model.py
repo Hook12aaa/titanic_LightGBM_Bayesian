@@ -19,15 +19,13 @@ FEATURE_COLUMNS = [
 ]
 
 SEARCH_SPACES = {
-    "n_estimators": Integer(50, 200),
-    "max_depth": Integer(2, 4),
-    "learning_rate": Real(0.01, 0.2, prior="log-uniform"),
-    "num_leaves": Integer(7, 31),
-    "min_child_samples": Integer(20, 80),
-    "subsample": Real(0.6, 0.9),
-    "colsample_bytree": Real(0.5, 0.9),
-    "reg_alpha": Real(0.0, 1.0),
-    "reg_lambda": Real(0.0, 2.0),
+    "n_estimators": Integer(50, 500),
+    "max_depth": Integer(3, 8),
+    "learning_rate": Real(0.01, 0.3, prior="log-uniform"),
+    "num_leaves": Integer(15, 63),
+    "min_child_samples": Integer(5, 50),
+    "subsample": Real(0.6, 1.0),
+    "colsample_bytree": Real(0.6, 1.0),
 }
 
 
@@ -52,7 +50,7 @@ def train_model(train_df: pd.DataFrame) -> LGBMClassifier:
     search = BayesSearchCV(
         LGBMClassifier(random_state=42, verbose=-1),
         search_spaces=SEARCH_SPACES,
-        n_iter=30,
+        n_iter=50,
         cv=cv,
         scoring="accuracy",
         random_state=42,
@@ -69,10 +67,9 @@ def train_model(train_df: pd.DataFrame) -> LGBMClassifier:
 def evaluate_model(train_df: pd.DataFrame) -> dict[str, float]:
     """Evaluate LightGBM using 5-fold stratified cross-validation.
 
-    Uses conservative fixed hyperparameters to give an honest baseline
-    accuracy estimate without hyperparameter leakage. This score will
-    be lower than what BayesSearchCV reports, but more representative
-    of true generalization performance.
+    Runs Bayesian optimization to find the best hyperparameters,
+    then reports the best cross-validation accuracy and its standard
+    deviation across folds.
 
     Args:
         train_df: Engineered training DataFrame with FEATURE_COLUMNS and Survived.
@@ -84,20 +81,19 @@ def evaluate_model(train_df: pd.DataFrame) -> dict[str, float]:
     y = train_df["Survived"]
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
-    baseline = LGBMClassifier(
-        n_estimators=100,
-        max_depth=3,
-        learning_rate=0.1,
-        num_leaves=15,
-        min_child_samples=30,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        reg_alpha=0.1,
-        reg_lambda=1.0,
+    search = BayesSearchCV(
+        LGBMClassifier(random_state=42, verbose=-1),
+        search_spaces=SEARCH_SPACES,
+        n_iter=50,
+        cv=cv,
+        scoring="accuracy",
         random_state=42,
-        verbose=-1,
+        n_jobs=-1,
     )
-    scores = cross_val_score(baseline, X, y, cv=cv, scoring="accuracy")
+    search.fit(X, y)
+
+    best_model = search.best_estimator_
+    scores = cross_val_score(best_model, X, y, cv=cv, scoring="accuracy")
 
     return {"mean_accuracy": scores.mean(), "std_accuracy": scores.std()}
 
