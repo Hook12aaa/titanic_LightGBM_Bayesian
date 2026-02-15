@@ -1,6 +1,13 @@
 import pytest
 import pandas as pd
 from data import load_train, load_test, combine, split
+from features import engineer_features
+
+
+EXPECTED_FEATURE_COLUMNS = [
+    "Pclass", "Age", "Fare", "FamilySize", "IsAlone",
+    "Sex_encoded", "Embarked_C", "Embarked_Q", "Embarked_S",
+]
 
 
 class TestLoadTrain:
@@ -95,3 +102,43 @@ class TestSplit:
         train_out, test_out = split(combined)
         assert "Source" not in train_out.columns
         assert "Source" not in test_out.columns
+
+
+class TestEngineerFeatures:
+    """Tests for the feature engineering pipeline."""
+
+    def setup_method(self):
+        """Load and combine data for each test."""
+        train = load_train()
+        test = load_test()
+        self.combined = combine(train, test)
+        self.engineered = engineer_features(self.combined)
+
+    def test_no_nulls_in_features(self):
+        feature_cols = [c for c in EXPECTED_FEATURE_COLUMNS if c in self.engineered.columns]
+        assert self.engineered[feature_cols].isnull().sum().sum() == 0
+
+    def test_expected_columns_present(self):
+        for col in EXPECTED_FEATURE_COLUMNS:
+            assert col in self.engineered.columns, f"Missing column: {col}"
+
+    def test_raw_columns_dropped(self):
+        dropped = ["Name", "Ticket", "Cabin", "SibSp", "Parch", "Sex", "Embarked"]
+        for col in dropped:
+            assert col not in self.engineered.columns, f"Column should be dropped: {col}"
+
+    def test_row_count_preserved(self):
+        assert len(self.engineered) == 1309
+
+    def test_sex_encoded_values(self):
+        assert set(self.engineered["Sex_encoded"].unique()) == {0, 1}
+
+    def test_family_size_minimum(self):
+        assert self.engineered["FamilySize"].min() >= 1
+
+    def test_is_alone_values(self):
+        assert set(self.engineered["IsAlone"].unique()) == {0, 1}
+
+    def test_passenger_ids_preserved(self):
+        assert "PassengerId" in self.engineered.columns
+        assert self.engineered["PassengerId"].is_unique
