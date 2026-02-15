@@ -19,13 +19,15 @@ FEATURE_COLUMNS = [
 ]
 
 SEARCH_SPACES = {
-    "n_estimators": Integer(50, 500),
-    "max_depth": Integer(3, 8),
-    "learning_rate": Real(0.01, 0.3, prior="log-uniform"),
-    "num_leaves": Integer(15, 63),
-    "min_child_samples": Integer(5, 50),
-    "subsample": Real(0.6, 1.0),
-    "colsample_bytree": Real(0.6, 1.0),
+    "n_estimators": Integer(50, 200),
+    "max_depth": Integer(2, 4),
+    "learning_rate": Real(0.01, 0.2, prior="log-uniform"),
+    "num_leaves": Integer(7, 31),
+    "min_child_samples": Integer(20, 80),
+    "subsample": Real(0.6, 0.9),
+    "colsample_bytree": Real(0.5, 0.9),
+    "reg_alpha": Real(0.0, 1.0),
+    "reg_lambda": Real(0.0, 2.0),
 }
 
 
@@ -50,7 +52,7 @@ def train_model(train_df: pd.DataFrame) -> LGBMClassifier:
     search = BayesSearchCV(
         LGBMClassifier(random_state=42, verbose=-1),
         search_spaces=SEARCH_SPACES,
-        n_iter=50,
+        n_iter=30,
         cv=cv,
         scoring="accuracy",
         random_state=42,
