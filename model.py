@@ -13,9 +13,8 @@ from skopt.space import Integer, Real
 
 
 FEATURE_COLUMNS = [
-    "Pclass", "Age", "Fare", "FamilySize",
-    "Sex_encoded", "Embarked_C", "Embarked_Q", "Embarked_S",
-    "Title", "CabinDeck", "FarePerPerson",
+    "Pclass", "Age", "FamilySize",
+    "Sex_encoded", "Title", "FarePerPerson",
 ]
 
 SEARCH_SPACES = {
