@@ -16,8 +16,9 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     - Age: fill missing with -1 (flag value for tree-based models)
     - Fare: fill missing with -1 (flag value for tree-based models)
     - FamilySize: SibSp + Parch + 1 (travel party size including self)
-    - IsAlone: 1 if FamilySize == 1, else 0
     - Title: extracted from Name column, bucketed (Mr=0, Mrs=1, Miss=2, Master=3, Rare=4)
+    - CabinDeck: first character of Cabin (A=0..G=6, T=7), missing = -1
+    - FarePerPerson: Fare divided by number of passengers sharing the same Ticket, missing = -1
     - Embarked: fill missing with 'Missing', one-hot encode into Embarked_C, Embarked_Q, Embarked_S
 
     Drops raw columns that have been transformed or are not useful as features:
@@ -42,11 +43,18 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     }
     df["Title"] = title.map(title_mapping).fillna(4).astype(int)
 
+    cabin_deck = df["Cabin"].str[0]
+    deck_mapping = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 5, "G": 6, "T": 7}
+    df["CabinDeck"] = cabin_deck.map(deck_mapping).fillna(-1).astype(int)
+
+    ticket_counts = df.groupby("Ticket")["Ticket"].transform("count")
+    df["FarePerPerson"] = df["Fare"] / ticket_counts
+    df["FarePerPerson"] = df["FarePerPerson"].fillna(-1)
+
     df["Sex_encoded"] = df["Sex"].map({"female": 1, "male": 0})
     df["Age"] = df["Age"].fillna(-1)
     df["Fare"] = df["Fare"].fillna(-1)
     df["FamilySize"] = df["SibSp"] + df["Parch"] + 1
-    df["IsAlone"] = (df["FamilySize"] == 1).astype(int)
 
     df["Embarked"] = df["Embarked"].fillna("Missing")
     embarked_dummies = pd.get_dummies(df["Embarked"], prefix="Embarked")
