@@ -1,7 +1,9 @@
+import os
 import pytest
 import pandas as pd
 from data import load_train, load_test, combine, split
 from features import engineer_features
+from submit import create_submission
 
 
 EXPECTED_FEATURE_COLUMNS = [
@@ -142,3 +144,34 @@ class TestEngineerFeatures:
     def test_passenger_ids_preserved(self):
         assert "PassengerId" in self.engineered.columns
         assert self.engineered["PassengerId"].is_unique
+
+
+class TestSubmission:
+    """Tests for the full submission pipeline."""
+
+    def test_submission_creates_file(self, tmp_path):
+        output = str(tmp_path / "test_submission.csv")
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        create_submission(output_path=output)
+        assert os.path.exists(output)
+
+    def test_submission_shape(self, tmp_path):
+        output = str(tmp_path / "test_submission.csv")
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        create_submission(output_path=output)
+        df = pd.read_csv(output)
+        assert df.shape == (418, 2)
+
+    def test_submission_columns(self, tmp_path):
+        output = str(tmp_path / "test_submission.csv")
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        create_submission(output_path=output)
+        df = pd.read_csv(output)
+        assert list(df.columns) == ["PassengerId", "Survived"]
+
+    def test_submission_survived_values(self, tmp_path):
+        output = str(tmp_path / "test_submission.csv")
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        create_submission(output_path=output)
+        df = pd.read_csv(output)
+        assert set(df["Survived"].unique()).issubset({0, 1})
