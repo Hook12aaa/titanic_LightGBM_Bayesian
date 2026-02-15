@@ -2,7 +2,7 @@
 
 Kaggle Titanic competition solution using a Bayesian-tuned LightGBM classifier.
 
-**Best CV accuracy: 85.30%**
+**Best Kaggle leaderboard: 0.77033** | CV accuracy: 85.30%
 
 ## Setup
 
@@ -63,8 +63,17 @@ Best parameters found:
 
 ## Accuracy Progression
 
-| Phase | Model | Features | CV Accuracy |
-|-------|-------|----------|-------------|
-| 1 | RandomForest | 9 | 81.14% |
-| 2 | Stacked Ensemble (RF+XGB+LGBM) | 10 | 83.84% |
-| 3 | Bayesian-tuned LightGBM | 11 | 85.30% |
+| Phase | Model | Features | CV Accuracy | Kaggle Score |
+|-------|-------|----------|-------------|--------------|
+| 1 | RandomForest | 9 | 81.14% | — |
+| 2 | Stacked Ensemble (RF+XGB+LGBM) | 10 | 83.84% | — |
+| 3 | Bayesian-tuned LightGBM | 11 | 85.30% | **0.77033** |
+| 4 | Constrained + regularized LightGBM | 11 | 85.18% | 0.75119 |
+| 5 | Stripped to 6 features | 6 | 84.74% | 0.74401 |
+
+## Lessons Learned
+
+- **CV and leaderboard can diverge.** Higher CV accuracy does not guarantee a higher leaderboard score on small datasets (891 training rows).
+- **Constraining model complexity hurt.** Tighter search bounds and L1/L2 regularization reduced leaderboard score from 0.77 to 0.75.
+- **Removing "noisy" features hurt.** Leave-one-out analysis suggested Embarked and CabinDeck were useless, but removing them dropped the leaderboard score further to 0.74.
+- **The original unconstrained BayesSearchCV with all 11 features remains best.** The wide search space found parameters that generalize despite high CV variance.
